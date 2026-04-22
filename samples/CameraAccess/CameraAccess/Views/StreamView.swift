@@ -6,14 +6,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-//
-// StreamView.swift
-//
-// Main UI for video streaming from Meta wearable devices using the DAT SDK.
-// This view demonstrates the complete streaming API: video streaming with real-time display, photo capture,
-// and error handling.
-//
-
 import MWDATCore
 import SwiftUI
 
@@ -23,11 +15,8 @@ struct StreamView: View {
 
   var body: some View {
     ZStack {
-      // Black background for letterboxing/pillarboxing
-      Color.black
-        .edgesIgnoringSafeArea(.all)
+      Color.black.edgesIgnoringSafeArea(.all)
 
-      // Video backdrop
       if let videoFrame = viewModel.currentVideoFrame, viewModel.hasReceivedFirstFrame {
         GeometryReader { geometry in
           Image(uiImage: videoFrame)
@@ -43,8 +32,31 @@ struct StreamView: View {
           .foregroundColor(.white)
       }
 
-      // Bottom controls layer
+      // 录像计时器显示（左上角）
+      if viewModel.isRecording {
+        VStack {
+          HStack {
+            HStack(spacing: 6) {
+              Circle()
+                .fill(Color.red)
+                .frame(width: 10, height: 10)
+              Text(viewModel.recordingDurationString)
+                .foregroundColor(.white)
+                .font(.system(size: 16, weight: .bold, design: .monospaced))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Color.black.opacity(0.6))
+            .cornerRadius(20)
+            Spacer()
+          }
+          Spacer()
+        }
+        .padding(.top, 60)
+        .padding(.leading, 20)
+      }
 
+      // 底部控制栏
       VStack {
         Spacer()
         ControlsView(viewModel: viewModel)
@@ -58,28 +70,25 @@ struct StreamView: View {
         }
       }
     }
-    // Show captured photos from DAT SDK in a preview sheet
     .sheet(isPresented: $viewModel.showPhotoPreview) {
       if let photo = viewModel.capturedPhoto {
         PhotoPreviewView(
           photo: photo,
-          onDismiss: {
-            viewModel.dismissPhotoPreview()
-          }
+          onDismiss: { viewModel.dismissPhotoPreview() }
         )
       }
     }
   }
 }
 
-// Extracted controls for clarity
 struct ControlsView: View {
   @ObservedObject var viewModel: StreamSessionViewModel
+
   var body: some View {
-    // Controls row
-    HStack(spacing: 8) {
+    HStack(spacing: 12) {
+      // 停止 streaming
       CustomButton(
-        title: "Stop streaming",
+        title: "Stop",
         style: .destructive,
         isDisabled: false
       ) {
@@ -88,11 +97,25 @@ struct ControlsView: View {
         }
       }
 
-      // Photo button
+      // 拍照按钮
       CircleButton(icon: "camera.fill", text: nil) {
         viewModel.capturePhoto()
       }
       .accessibilityIdentifier("capture_photo_button")
+
+      // 录像按钮（红色圆点=录像中，白色=未录像）
+      CircleButton(
+        icon: viewModel.isRecording ? "stop.fill" : "record.circle",
+        text: nil
+      ) {
+        if viewModel.isRecording {
+          viewModel.stopRecording()
+        } else {
+          viewModel.startRecording()
+        }
+      }
+      .foregroundColor(viewModel.isRecording ? .red : .white)
+      .accessibilityIdentifier("record_button")
     }
   }
 }
